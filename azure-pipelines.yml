@@ -1,32 +1,69 @@
 
 trigger:
-- main
+- master
 
 pool:
   vmImage: 'windows-latest'
 
-steps:
+stages:
+- stage: Build
+  displayName: Build Stage
 
-- task: TerraformTaskV4@4
-  displayName: 'Terraform Init'
-  inputs:
-    provider: 'azurerm'
-    command: 'init'
-    backendServiceArm: 'renu-azure-connection'
-    backendAzureRmResourceGroupName: 'devops_rg'
-    backendAzureRmStorageAccountName: 'stdemo1213'
-    backendAzureRmContainerName: 'renucontainer'
-    backendAzureRmKey: 'terraform.tfstate'
+  jobs:
+  - job: Terraform_Build
+    displayName: Terraform Build
 
-- task: TerraformTaskV4@4
-  displayName: 'Terraform Validate'
-  inputs:
-    provider: 'azurerm'
-    command: 'validate'
+    steps:
 
-- task: TerraformTaskV4@4
-  displayName: 'Terraform Plan'
-  inputs:
-    provider: 'azurerm'
-    command: 'plan'
-    environmentServiceNameAzureRM: 'renu-azure-connection'
+    # 1. Install Terraform
+    - task: TerraformInstaller@1
+      displayName: Install Terraform
+      inputs:
+        terraformVersion: 'latest'
+
+    # 2. Terraform Init with Backend RM
+    - task: TerraformTask@5
+      displayName: Terraform Init
+      inputs:
+        provider: azurerm
+        command: init
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        backendServiceArm: 'Azure-Service-Connection'
+        backendAzureRmResourceGroupName: 'demo_rg'
+        backendAzureRmStorageAccountName: 'stdemo1213'
+        backendAzureRmContainerName: 'renucontainer'
+        backendAzureRmKey: 'terraform.tfstate'
+
+    # 3. Terraform Validate
+    - task: TerraformTask@5
+      displayName: Terraform Validate
+      inputs:
+        provider: azurerm
+        command: validate
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+
+    # 4. Terraform Plan
+    - task: TerraformTask@5
+      displayName: Terraform Plan
+      inputs:
+        provider: azurerm
+        command: plan
+        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        environmentServiceNameAzureRM: 'Azure-Service-Connection'
+
+    # 5. Copy Terraform Files
+    - task: CopyFiles@2
+      displayName: Copy Terraform Files
+      inputs:
+        SourceFolder: '$(System.DefaultWorkingDirectory)/terraform'
+        Contents: |
+          **/*
+        TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+    # 6. Publish Build Artifacts
+    - task: PublishBuildArtifacts@1
+      displayName: Publish Terraform Artifact
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'terraform-drop'
+        publishLocation: 'Container'
