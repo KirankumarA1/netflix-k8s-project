@@ -20,37 +20,34 @@ stages:
       displayName: Install Terraform
       inputs:
         terraformVersion: 'latest'
-
-    # 2. Terraform Init with Backend RM
     - task: TerraformTask@5
-      displayName: Terraform Init
       inputs:
-        provider: azurerm
-        command: init
-        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
-        backendServiceArm: 'Azure-Service-Connection'
+        provider: 'azurerm'
+        command: 'init'
+        backendServiceArm: 'renu-azure-connection'
+        backendAzureRmOverrideSubscriptionID: '0b005ebc-8569-4c12-9d17-4774bb6f7012'
         backendAzureRmResourceGroupName: 'demo_rg'
         backendAzureRmStorageAccountName: 'stdemo1213'
         backendAzureRmContainerName: 'renucontainer'
         backendAzureRmKey: 'terraform.tfstate'
-
-    # 3. Terraform Validate
     - task: TerraformTask@5
-      displayName: Terraform Validate
       inputs:
-        provider: azurerm
-        command: validate
-        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
+        provider: 'azurerm'
+        command: 'validate'
 
-    # 4. Terraform Plan
     - task: TerraformTask@5
-      displayName: Terraform Plan
       inputs:
-        provider: azurerm
-        command: plan
-        workingDirectory: '$(System.DefaultWorkingDirectory)/terraform'
-        environmentServiceNameAzureRM: 'Azure-Service-Connection'
-
+        provider: 'azurerm'
+        command: 'plan'
+        environmentServiceNameAzureRM: 'renu-azure-connection'
+        environmentAzureRmOverrideSubscriptionID: '0b005ebc-8569-4c12-9d17-4774bb6f7012'
+    - task: TerraformTask@5
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        environmentServiceNameAzureRM: 'renu-azure-connection'
+        environmentAzureRmOverrideSubscriptionID: '0b005ebc-8569-4c12-9d17-4774bb6f7012'
+    
     # 5. Copy Terraform Files
     - task: CopyFiles@2
       displayName: Copy Terraform Files
