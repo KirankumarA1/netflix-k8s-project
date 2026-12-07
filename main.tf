@@ -1,4 +1,3 @@
-# Resource Group
 resource "azurerm_resource_group" "rg" {
   name     = "demo1-demo-rg"
   location = "southindia"
